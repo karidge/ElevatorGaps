@@ -28,12 +28,9 @@ class Person:
         self.at = at
 
 # Main NES function
-def ElevatorNES(nfloor, nelev, tfile, ndays):
+def ElevatorNES(nfloors, nelevs, tfile, ndays):
 
-    # Initialize given input parameters and counter needed for priority queue
-    nfloors = nfloor
-    nelevs = nelev
-    ndays = ndays
+    # Initialize counter needed for priority queue
     counter = itertools.count()
     
     # Initialize random number trace file
@@ -64,10 +61,6 @@ def ElevatorNES(nfloor, nelev, tfile, ndays):
         
         # Iterate daily counter
         i += 1
-
-        # Initialize day parameters
-        totPeople = 100*nfloors
-        setF = [[i+1, 100] for i in range(nfloors)]
         
         # Day Reporting
         nStops = 0
@@ -92,12 +85,9 @@ def ElevatorNES(nfloor, nelev, tfile, ndays):
             # PROCESS EVENT (GROUP_ARRIVAL)
             if event.type == EventType.GROUP_ARRIVAL:
                 for _ in range(event.groupSize):
-                    ind = Equilikely(0, len(setF)-1, trace)
+                    ind = Equilikely(0, nfloors, trace)
                     p = Person(setF[ind][0], t)
                     peopleQueue.append(p)
-                    setF[ind][1] -= 1
-                    if setF[ind][1] == 0:
-                        setF.pop(ind)
 
                 if totPeople:
                     nextGroup = Event(EventType.GROUP_ARRIVAL)

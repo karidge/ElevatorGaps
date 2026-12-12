@@ -14,11 +14,8 @@ def main(args):
     trace = args[3]
     DAYS = int(args[4])
     
-    # Create Elevator NES object
-    _nes = ElevatorNES(FLOORS, ELEVATORS, trace, DAYS)
-    
-    # Run the main NES for the project
-    STOPS, MAXQ, AVGDELAY, STDDELAY = _nes.NES_Main()
+    # Run the main NES function for the project
+    STOPS, MAXQ, AVGDELAY, STDDELAY = ElevatorNES(FLOORS, ELEVATORS, trace, DAYS)
     
     # Print OUTPUTs
     print(f"OUTPUT stops    {STOPS:5f}")
