@@ -27,139 +27,136 @@ class Person:
         self.dest = dest
         self.at = at
 
-# Main NES class
-class ElevatorNES:
-    def __init__(self, nfloor, nelev, tfile, ndays):
+# Main NES function
+def ElevatorNES(nfloor, nelev, tfile, ndays):
 
-        # Initialize given input parameters and counter needed for priority queue
-        self.nfloors = nfloor
-        self.nelevs = nelev
-        self.ndays = ndays
-        self.counter = itertools.count()
-        
-        # Initialize random number trace file
-        try:
-            self.trace = open(tfile, 'r')
-        except FileNotFoundError:
-            # print(f"Error: The trace file at {tfile} was not found.")
-            sys.exit(1)
-        
-        # Initialize event list and Simulation clock
-        self.eventList = []
-        self.t = 0
-        
-        # Initialize ground floor queue for pedestrians and set the number of free elevators to the total number of elevators
-        self.peopleQueue = deque()
-        self.freeElevs = self.nelevs
-
-        # For Reporting
-        self.i = 0
-        self.stops = 0
-        self.maxQ = 0
-        self.iPass = 0
-        self.avgDelay = 0
-        self.stdDelay = 0
-        
-    # Main NES function
-    def NES_Main(self):
-        # Loop through given number of days
-        for _ in range(self.ndays):
-            
-            # Iterate daily counter
-            self.i += 1
-
-            # Initialize day parameters
-            self.totPeople = 100*self.nfloors
-            self.setF = [[i+1, 100] for i in range(self.nfloors)]
-            
-            # Day Reporting
-            nStops = 0
-            maxQ = 0
-            
-            # "Priming the pump" with first group arrival
-            firstArrival = Event(EventType.GROUP_ARRIVAL)
-            firstArrival.at = trunc_Exponential(10, 2, 90, self.trace)
-            firstArrival.groupSize = trunc_Geometric(0.65, 1, 8, self.trace)
-            self.totPeople -= firstArrival.groupSize
-            hq.heappush(self.eventList, (firstArrival.at, next(self.counter), firstArrival))
-            
-            # Main NES while loop
-            while (len(self.eventList) > 0) :
-                # Get next event and set time
-                _, _, event = hq.heappop(self.eventList)
-                self.t = event.at
-                
-                # MAXQ value update
-                if (len(self.peopleQueue) > maxQ): maxQ = len(self.peopleQueue)
-                
-                # PROCESS EVENT (GROUP_ARRIVAL)
-                if event.type == EventType.GROUP_ARRIVAL:
-                    for _ in range(event.groupSize):
-                        ind = Equilikely(0, len(self.setF)-1, self.trace)
-                        p = Person(self.setF[ind][0], self.t)
-                        self.peopleQueue.append(p)
-                        self.setF[ind][1] -= 1
-                        if self.setF[ind][1] == 0:
-                            self.setF.pop(ind)
-
-                    if self.totPeople:
-                        nextGroup = Event(EventType.GROUP_ARRIVAL)
-                        nextGroup.at = self.t + trunc_Exponential(10, 2, 90, self.trace)
-                        nextGroup.groupSize = trunc_Geometric(0.65, 1, min(self.totPeople,8), self.trace)
-                        self.totPeople -= nextGroup.groupSize
-                        hq.heappush(self.eventList, (nextGroup.at, next(self.counter), nextGroup))
-
-                # PROCESS EVENT (ELEVATOR_STOP)
-                elif event.type == EventType.ELEVATOR_STOP:
-                    nExit = []
-                    while (event.elev and event.elev[0].dest == event.floor) :
-                        nExit.append(event.elev.pop(0))
-                    
-                    # Welford Accumulators for AVGDELAY and STDDELAY per passenger
-                    optDelay = opt_delay(event.floor)
-                    for j in range(len(nExit)):
-                        self.iPass += 1
-                        tot_delay = self.t - nExit[j].at + enterExit(len(nExit))
-                        normDelay = (tot_delay - optDelay)/optDelay
-                        d = normDelay - self.avgDelay
-                        self.avgDelay = self.avgDelay + d/self.iPass
-                        self.stdDelay = self.stdDelay + (d**2)*((self.iPass-1)/self.iPass)
-                    
-                    if not event.elev:
-                        elevReturn = Event(EventType.ELEVATOR_RETURN)
-                        elevReturn.at = self.t + enterExit(len(nExit)) + move_elevator(event.floor)
-                        hq.heappush(self.eventList, (elevReturn.at, next(self.counter), elevReturn))
-                    else:
-                        nextStop = Event(EventType.ELEVATOR_STOP)
-                        nextStop.floor = event.elev[0].dest
-                        nextStop.at = self.t + enterExit(len(nExit)) + move_elevator(nextStop.floor-event.floor)
-                        nextStop.elev = event.elev
-                        hq.heappush(self.eventList, (nextStop.at, next(self.counter), nextStop))
-
-                    nStops += 1
-                
-                # PROCESS EVENT (ELEVATOR_RETURN)
-                elif event.type == EventType.ELEVATOR_RETURN:
-                    self.freeElevs += 1
-                    nStops += 1
-
-                # Elevator dispatch
-                if self.freeElevs and self.peopleQueue:
-                    elevs = round_robin(self.peopleQueue, self.freeElevs)
-                    self.freeElevs -= len(elevs)
-                    for e in elevs:
-                        elevStop = Event(EventType.ELEVATOR_STOP)
-                        elevStop.floor = e[0].dest
-                        elevStop.at = self.t + enterExit(len(e)) + move_elevator(elevStop.floor)
-                        elevStop.elev = e
-                        hq.heappush(self.eventList, (elevStop.at, next(self.counter), elevStop))
-
-            # Welford Accumulators for STOPS and MAXQ
-            avgStops = nStops/self.nelevs
-            self.stops = self.stops + (1/self.i)*(avgStops - self.stops)
-            self.maxQ = self.maxQ + (1/self.i)*(maxQ - self.maxQ)
+    # Initialize given input parameters and counter needed for priority queue
+    nfloors = nfloor
+    nelevs = nelev
+    ndays = ndays
+    counter = itertools.count()
     
-        return self.stops, self.maxQ, self.avgDelay, (self.stdDelay/self.iPass)**0.5
+    # Initialize random number trace file
+    try:
+        trace = open(tfile, 'r')
+    except FileNotFoundError:
+        # print(f"Error: The trace file at {tfile} was not found.")
+        sys.exit(1)
+    
+    # Initialize event list and Simulation clock
+    eventList = []
+    t = 0
+    
+    # Initialize ground floor queue for pedestrians and set the number of free elevators to the total number of elevators
+    peopleQueue = deque()
+    freeElevs = nelevs
+
+    # For Reporting
+    i = 0
+    stops = 0
+    maxQ = 0
+    iPass = 0
+    avgDelay = 0
+    stdDelay = 0
+    
+    # Loop through given number of days
+    for _ in range(ndays):
+        
+        # Iterate daily counter
+        i += 1
+
+        # Initialize day parameters
+        totPeople = 100*nfloors
+        setF = [[i+1, 100] for i in range(nfloors)]
+        
+        # Day Reporting
+        nStops = 0
+        maxQ = 0
+        
+        # "Priming the pump" with first group arrival
+        firstArrival = Event(EventType.GROUP_ARRIVAL)
+        firstArrival.at = trunc_Exponential(10, 2, 90, trace)
+        firstArrival.groupSize = trunc_Geometric(0.65, 1, 8, trace)
+        totPeople -= firstArrival.groupSize
+        hq.heappush(eventList, (firstArrival.at, next(counter), firstArrival))
+        
+        # Main NES while loop
+        while (len(eventList) > 0) :
+            # Get next event and set time
+            _, _, event = hq.heappop(eventList)
+            t = event.at
+            
+            # MAXQ value update
+            if (len(peopleQueue) > maxQ): maxQ = len(peopleQueue)
+            
+            # PROCESS EVENT (GROUP_ARRIVAL)
+            if event.type == EventType.GROUP_ARRIVAL:
+                for _ in range(event.groupSize):
+                    ind = Equilikely(0, len(setF)-1, trace)
+                    p = Person(setF[ind][0], t)
+                    peopleQueue.append(p)
+                    setF[ind][1] -= 1
+                    if setF[ind][1] == 0:
+                        setF.pop(ind)
+
+                if totPeople:
+                    nextGroup = Event(EventType.GROUP_ARRIVAL)
+                    nextGroup.at = t + trunc_Exponential(10, 2, 90, trace)
+                    nextGroup.groupSize = trunc_Geometric(0.65, 1, min(totPeople,8), trace)
+                    totPeople -= nextGroup.groupSize
+                    hq.heappush(eventList, (nextGroup.at, next(counter), nextGroup))
+
+            # PROCESS EVENT (ELEVATOR_STOP)
+            elif event.type == EventType.ELEVATOR_STOP:
+                nExit = []
+                while (event.elev and event.elev[0].dest == event.floor) :
+                    nExit.append(event.elev.pop(0))
+                
+                # Welford Accumulators for AVGDELAY and STDDELAY per passenger
+                optDelay = opt_delay(event.floor)
+                for j in range(len(nExit)):
+                    iPass += 1
+                    tot_delay = t - nExit[j].at + enterExit(len(nExit))
+                    normDelay = (tot_delay - optDelay)/optDelay
+                    d = normDelay - avgDelay
+                    avgDelay = avgDelay + d/iPass
+                    stdDelay = stdDelay + (d**2)*((iPass-1)/iPass)
+                
+                if not event.elev:
+                    elevReturn = Event(EventType.ELEVATOR_RETURN)
+                    elevReturn.at = t + enterExit(len(nExit)) + move_elevator(event.floor)
+                    hq.heappush(eventList, (elevReturn.at, next(counter), elevReturn))
+                else:
+                    nextStop = Event(EventType.ELEVATOR_STOP)
+                    nextStop.floor = event.elev[0].dest
+                    nextStop.at = t + enterExit(len(nExit)) + move_elevator(nextStop.floor-event.floor)
+                    nextStop.elev = event.elev
+                    hq.heappush(eventList, (nextStop.at, next(counter), nextStop))
+
+                nStops += 1
+            
+            # PROCESS EVENT (ELEVATOR_RETURN)
+            elif event.type == EventType.ELEVATOR_RETURN:
+                freeElevs += 1
+                nStops += 1
+
+            # Elevator dispatch
+            if freeElevs and peopleQueue:
+                elevs = round_robin(peopleQueue, freeElevs)
+                freeElevs -= len(elevs)
+                for e in elevs:
+                    elevStop = Event(EventType.ELEVATOR_STOP)
+                    elevStop.floor = e[0].dest
+                    elevStop.at = t + enterExit(len(e)) + move_elevator(elevStop.floor)
+                    elevStop.elev = e
+                    hq.heappush(eventList, (elevStop.at, next(counter), elevStop))
+
+        # Welford Accumulators for STOPS and MAXQ
+        avgStops = nStops/nelevs
+        stops = stops + (1/i)*(avgStops - stops)
+        maxQ = maxQ + (1/i)*(maxQ - maxQ)
+
+    return stops, maxQ, avgDelay, (stdDelay/iPass)**0.5
     
 
 # Helper function for elevator movement time between h floors
