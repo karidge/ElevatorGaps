@@ -46,7 +46,7 @@ def ElevatorNES(nFloors, nElevs, tfile, g, b, a):
     
     # Initialize variables for confidence interval estimate
     t_inf = 1.960
-    stops, maxQ, delay = Generate(nElevs, nFloors, trace, m, b, a)
+    stops, maxQ, delay = Generate(nElevs, nFloors, trace, m, b, a, g)
     n = 1
     
     # CI Welford initializations
@@ -60,7 +60,7 @@ def ElevatorNES(nFloors, nElevs, tfile, g, b, a):
     
     # Main confidence interval loop
     while (n < 40) or (t_inf*math.sqrt(v_maxQ/n) > w_maxQ*math.sqrt(n-1)) or (t_inf*math.sqrt(v_delay/n) > w_delay*math.sqrt(n-1)) :
-        stops, maxQ, delay = Generate(nElevs, nFloors, trace, m, b, a)
+        stops, maxQ, delay = Generate(nElevs, nFloors, trace, m, b, a, g)
         n += 1
         
         # stops Welford

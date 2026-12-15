@@ -15,13 +15,13 @@ def main(args):
     DAYS = int(args[4])
     
     # Run the main NES function for the project
-    STOPS, MAXQ, AVGDELAY, STDDELAY = ElevatorNES(FLOORS, ELEVATORS, trace, DAYS)
+    STOPS, MAXQ, AVGDELAY, N = ElevatorNES(FLOORS, ELEVATORS, trace, DAYS)
     
     # Print OUTPUTs
     print(f"OUTPUT stops    {STOPS:5f}")
     print(f"OUTPUT maxQ     {MAXQ:5f}")
     print(f"OUTPUT avgDelay {AVGDELAY:5f}")
-    print(f"OUTPUT stdDelay {STDDELAY:5f}")
+    print(f"OUTPUT N        {N}")
 
 
 if __name__ == "__main__":
