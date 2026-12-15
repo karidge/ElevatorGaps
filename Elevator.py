@@ -80,8 +80,9 @@ def ElevatorNES(nFloors, nElevs, tfile, g, b, a):
 
     return stops, CI_maxQ, CI_delay, n
     
-    
-def Generate(nElevs, nFloors, trace, m, b, a):
+
+# Generation function to run the Elevator NES simulation for 1 day and output the resultant per-day measures
+def Generate(nElevs, nFloors, trace, m, b, a, g):
     
     # Initialize counter needed for priority queue
     counter = itertools.count()
@@ -102,17 +103,17 @@ def Generate(nElevs, nFloors, trace, m, b, a):
     
     # "Priming the pump" with first group arrival for each floor
     for floor in range(1, nFloors+1):
-        floorArrival = Event(EventType.GROUP_ARRIVAL)
-        floorArrival.at = gen_arrival(trace, p(floor)-b, m, p(floor), b, a)
-        floorArrival.groupSize = trunc_Geometric(0.65, 1, 8, trace)
-        floorArrival.floor = floor
-        hq.heappush(eventList, (floorArrival.at, next(counter), floorArrival))
+        firstArrival = Event(EventType.GROUP_ARRIVAL)
+        firstArrival.at = gen_arrival(trace, p(floor, b, a, g)-b, m, p(floor, b, a, g), b, a)
+        firstArrival.groupSize = trunc_Geometric(0.65, 1, 8, trace)
+        firstArrival.floor = floor
+        hq.heappush(eventList, (firstArrival.at, next(counter), firstArrival))
     
     while (len(eventList) > 0) :
         # Get next event and set time
         _, _, event = hq.heappop(eventList)
         t = event.at
-                
+        
         # MAXQ value update
         if (len(peopleQueue) > maxQ): maxQ = len(peopleQueue)
         
@@ -122,8 +123,8 @@ def Generate(nElevs, nFloors, trace, m, b, a):
                 peopleQueue.append(Person(event.floor, t))
 
             floorArrival = event
-            floorArrival.at = gen_arrival(trace, t, m, p(event.floor), b, a)
-            if floorArrival != None:
+            floorArrival.at = gen_arrival(trace, t, m, p(event.floor, b, a, g), b, a)
+            if floorArrival.at != None:
                 floorArrival.groupSize = trunc_Geometric(0.65, 1, 8, trace)
                 hq.heappush(eventList, (floorArrival.at, next(counter), floorArrival))
 
@@ -173,7 +174,7 @@ def Generate(nElevs, nFloors, trace, m, b, a):
     
     
     return stops/nElevs, maxQ, delay
-    
+
 
 # Helper function for elevator movement time between h floors
 def move_elevator(h):
@@ -204,6 +205,7 @@ def round_robin(queue, nfree):
 def opt_delay(floor):
     return 6 + move_elevator(floor)
 
+# Helper function for calculating the time of peak arrival rate based on floor
 def p(i, b, a, g):
     if i == 1: return b
     else: return b + g*(b+a)*(i-1)
