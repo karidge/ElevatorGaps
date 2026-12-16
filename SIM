@@ -12,16 +12,20 @@ def main(args):
     FLOORS = int(args[1])
     ELEVATORS = int(args[2])
     trace = args[3]
-    DAYS = int(args[4])
+    g = float(args[4])
+    b = float(args[5])
+    a = float(args[6])
     
     # Run the main NES function for the project
-    STOPS, MAXQ, AVGDELAY, N = ElevatorNES(FLOORS, ELEVATORS, trace, DAYS)
+    STOPS, MAXQ_L, MAXQ_U, AVGDELAY_L, AVGDELAY_U, N = ElevatorNES(FLOORS, ELEVATORS, trace, g, b, a)
     
     # Print OUTPUTs
-    print(f"OUTPUT stops    {STOPS:5f}")
-    print(f"OUTPUT maxQ     {MAXQ:5f}")
-    print(f"OUTPUT avgDelay {AVGDELAY:5f}")
-    print(f"OUTPUT N        {N}")
+    print(f"OUTPUT stops          {STOPS:.5f}")
+    print(f"OUTPUT maxQ_lower     {MAXQ_L:.5f}")
+    print(f"OUTPUT maxQ_upper     {MAXQ_U:.5f}")
+    print(f"OUTPUT avgDelay_lower {AVGDELAY_L:.5f}")
+    print(f"OUTPUT avgDelay_upper {AVGDELAY_U:.5f}")
+    print(f"OUTPUT N              {N}")
 
 
 if __name__ == "__main__":

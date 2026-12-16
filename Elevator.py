@@ -48,6 +48,7 @@ def ElevatorNES(nFloors, nElevs, tfile, g, b, a):
     t_inf = 1.960
     stops, maxQ, delay = Generate(nElevs, nFloors, trace, m, b, a, g)
     n = 1
+    # print(f"day {n}: \n\tstops = {stops}\n\tmaxQ = {maxQ}\n\tdelay = {delay}")
     
     # CI Welford initializations
     avgStops = stops
@@ -59,10 +60,10 @@ def ElevatorNES(nFloors, nElevs, tfile, g, b, a):
     v_delay = 0
     
     # Main confidence interval loop
-    while (n < 40) or (t_inf*math.sqrt(v_maxQ/n) > w_maxQ*math.sqrt(n-1)) or (t_inf*math.sqrt(v_delay/n) > w_delay*math.sqrt(n-1)) :
+    while (n < 40) or ((t_inf * math.sqrt(v_maxQ/n) > w_maxQ * math.sqrt(n-1)) and (t_inf * math.sqrt(v_delay/n) > w_delay * math.sqrt(n-1))) :
         stops, maxQ, delay = Generate(nElevs, nFloors, trace, m, b, a, g)
         n += 1
-        
+        # print(f"day {n}: \n\tstops = {stops}\n\tmaxQ = {maxQ}\n\tdelay = {delay}")
         # stops Welford
         avgStops += (stops - avgStops) / n
         
@@ -78,7 +79,7 @@ def ElevatorNES(nFloors, nElevs, tfile, g, b, a):
         CI_delay += d/n
         w_delay = CI_delay*0.05
 
-    return stops, CI_maxQ, CI_delay, n
+    return stops, CI_maxQ-w_maxQ, CI_maxQ+w_maxQ, CI_delay-w_delay, CI_delay+w_delay, n
     
 
 # Generation function to run the Elevator NES simulation for 1 day and output the resultant per-day measures
@@ -104,7 +105,7 @@ def Generate(nElevs, nFloors, trace, m, b, a, g):
     # "Priming the pump" with first group arrival for each floor
     for floor in range(1, nFloors+1):
         firstArrival = Event(EventType.GROUP_ARRIVAL)
-        firstArrival.at = gen_arrival(trace, p(floor, b, a, g)-b, m, p(floor, b, a, g), b, a)
+        firstArrival.at = gen_arrival(trace, p_i(floor, b, a, g)-b, m, p_i(floor, b, a, g), b, a)
         firstArrival.groupSize = trunc_Geometric(0.65, 1, 8, trace)
         firstArrival.floor = floor
         hq.heappush(eventList, (firstArrival.at, next(counter), firstArrival))
@@ -123,7 +124,7 @@ def Generate(nElevs, nFloors, trace, m, b, a, g):
                 peopleQueue.append(Person(event.floor, t))
 
             floorArrival = event
-            floorArrival.at = gen_arrival(trace, t, m, p(event.floor, b, a, g), b, a)
+            floorArrival.at = gen_arrival(trace, t, m, p_i(event.floor, b, a, g), b, a)
             if floorArrival.at != None:
                 floorArrival.groupSize = trunc_Geometric(0.65, 1, 8, trace)
                 hq.heappush(eventList, (floorArrival.at, next(counter), floorArrival))
@@ -206,6 +207,6 @@ def opt_delay(floor):
     return 6 + move_elevator(floor)
 
 # Helper function for calculating the time of peak arrival rate based on floor
-def p(i, b, a, g):
+def p_i(i, b, a, g):
     if i == 1: return b
     else: return b + g*(b+a)*(i-1)

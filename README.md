@@ -33,9 +33,6 @@ To push changes to the repository:
 ```git push``` // Pushes to the repository
 
 # Misc. commands for running script in docker instance
-```docker run -it simgrading runuser -l blaster```
-```git clone https://github.com/karidge/ElevatorUp.git && cd ElevatorUp && dos2unix SIM && chmod +x SIM```
-```cd ElevatorUp```
 ```dos2unix SIM```
 ```chmod +x SIM```
-```./SIM 1 1 <(/SIMGRADING/Random 6) 1```
+```./SIM 5 3 <(/SIMGRADING/Random 6) 35 30 20```
