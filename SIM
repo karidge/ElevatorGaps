@@ -13,8 +13,8 @@ def main(args):
     ELEVATORS = int(args[2])
     trace = args[3]
     g = float(args[4])
-    b = float(args[5])
-    a = float(args[6])
+    b = float(args[5])*60
+    a = float(args[6])*60
     
     # Run the main NES function for the project
     STOPS, MAXQ_L, MAXQ_U, AVGDELAY_L, AVGDELAY_U, N = ElevatorNES(FLOORS, ELEVATORS, trace, g, b, a)

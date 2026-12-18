@@ -60,26 +60,28 @@ def ElevatorNES(nFloors, nElevs, tfile, g, b, a):
     v_delay = 0
     
     # Main confidence interval loop
-    while (n < 40) or ((t_inf * math.sqrt(v_maxQ/n) > w_maxQ * math.sqrt(n-1)) and (t_inf * math.sqrt(v_delay/n) > w_delay * math.sqrt(n-1))) :
+    while (n < 40) or (t_inf * math.sqrt(v_maxQ/n) > w_maxQ * math.sqrt(n-1)) or (t_inf * math.sqrt(v_delay/n) > w_delay * math.sqrt(n-1)) :
         stops, maxQ, delay = Generate(nElevs, nFloors, trace, m, b, a, g)
         n += 1
         # print(f"day {n}: \n\tstops = {stops}\n\tmaxQ = {maxQ}\n\tdelay = {delay}")
         # stops Welford
-        avgStops += (stops - avgStops) / n
+        # avgStops += (stops - avgStops) / n
         
         # maxQ Welfords
-        d = maxQ - CI_maxQ
-        v_maxQ += (d**2)*((n-1)/n)
-        CI_maxQ += d/n
-        w_maxQ = CI_maxQ*0.05
+        if (n < 40) or (t_inf * math.sqrt(v_maxQ/n) > w_maxQ * math.sqrt(n-1)):
+            d = maxQ - CI_maxQ
+            v_maxQ += (d**2)*((n-1)/n)
+            CI_maxQ += d/n
+            w_maxQ = CI_maxQ*0.05
         
         # delay Welfords
-        d = delay - CI_delay
-        v_delay += (d**2)*((n-1)/n)
-        CI_delay += d/n
-        w_delay = CI_delay*0.05
+        if (n < 40) or (t_inf * math.sqrt(v_delay/n) > w_delay * math.sqrt(n-1)):
+            d = delay - CI_delay
+            v_delay += (d**2)*((n-1)/n)
+            CI_delay += d/n
+            w_delay = CI_delay*0.05
 
-    return stops, CI_maxQ-w_maxQ, CI_maxQ+w_maxQ, CI_delay-w_delay, CI_delay+w_delay, n
+    return avgStops, CI_maxQ-w_maxQ, CI_maxQ+w_maxQ, CI_delay-w_delay, CI_delay+w_delay, n
     
 
 # Generation function to run the Elevator NES simulation for 1 day and output the resultant per-day measures
@@ -106,6 +108,7 @@ def Generate(nElevs, nFloors, trace, m, b, a, g):
     for floor in range(1, nFloors+1):
         firstArrival = Event(EventType.GROUP_ARRIVAL)
         firstArrival.at = gen_arrival(trace, p_i(floor, b, a, g)-b, m, p_i(floor, b, a, g), b, a)
+        print(f"floor = {floor}, .at = {firstArrival.at}")
         firstArrival.groupSize = trunc_Geometric(0.65, 1, 8, trace)
         firstArrival.floor = floor
         hq.heappush(eventList, (firstArrival.at, next(counter), firstArrival))
