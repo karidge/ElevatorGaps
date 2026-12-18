@@ -47,7 +47,7 @@ def ElevatorNES(nFloors, nElevs, tfile, g, b, a):
     # Initialize variables for confidence interval estimate
     t_inf = 1.960
     stops, maxQ, delay = Generate(nElevs, nFloors, trace, m, b, a, g)
-    print(arrivals_p_floor)
+    # print(arrivals_p_floor)
     n = 1
     # print(f"day {n}: \n\tstops = {stops}\n\tmaxQ = {maxQ}\n\tdelay = {delay}")
     
