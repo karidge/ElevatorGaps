@@ -47,6 +47,7 @@ def ElevatorNES(nFloors, nElevs, tfile, g, b, a):
     # Initialize variables for confidence interval estimate
     t_inf = 1.960
     stops, maxQ, delay = Generate(nElevs, nFloors, trace, m, b, a, g)
+    print(arrivals_p_floor)
     n = 1
     # print(f"day {n}: \n\tstops = {stops}\n\tmaxQ = {maxQ}\n\tdelay = {delay}")
     
@@ -81,6 +82,9 @@ def ElevatorNES(nFloors, nElevs, tfile, g, b, a):
             CI_delay += d/n
             w_delay = CI_delay*0.05
 
+    # print(f"CI_maxQ = {CI_maxQ}, w_maxQ = {w_maxQ}, lower = {CI_maxQ-w_maxQ}, upper {CI_maxQ+w_maxQ}")
+    # print(f"CI_maxQ = {CI_delay}, w_maxQ = {w_delay}, lower = {CI_delay-w_delay}, upper {CI_delay+w_delay}")
+    
     return avgStops, CI_maxQ-w_maxQ, CI_maxQ+w_maxQ, CI_delay-w_delay, CI_delay+w_delay, n
     
 
@@ -103,12 +107,13 @@ def Generate(nElevs, nFloors, trace, m, b, a, g):
     stops = 0
     maxQ = 0
     delay = 0
+    # arrivals_p_floor = [0 for _ in range(nFloors)]
     
     # "Priming the pump" with first group arrival for each floor
     for floor in range(1, nFloors+1):
         firstArrival = Event(EventType.GROUP_ARRIVAL)
         firstArrival.at = gen_arrival(trace, p_i(floor, b, a, g)-b, m, p_i(floor, b, a, g), b, a)
-        print(f"floor = {floor}, .at = {firstArrival.at}")
+        # print(f"floor = {floor}, .at = {firstArrival.at}")
         firstArrival.groupSize = trunc_Geometric(0.65, 1, 8, trace)
         firstArrival.floor = floor
         hq.heappush(eventList, (firstArrival.at, next(counter), firstArrival))
@@ -134,6 +139,7 @@ def Generate(nElevs, nFloors, trace, m, b, a, g):
 
         # PROCESS EVENT (ELEVATOR_STOP)
         elif event.type == EventType.ELEVATOR_STOP:
+            # arrivals_p_floor[event.floor-1] += 1
             nExit = []
             while (event.elev and event.elev[0].dest == event.floor) :
                 nExit.append(event.elev.pop(0))
